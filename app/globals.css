@@ -160,7 +160,7 @@ html.lenis,html.lenis body{height:auto}
 .tab{transition:background-color .2s var(--ease)}
 .tab:active{transform:none}
 .w{display:inline-block;will-change:transform,opacity}
-.hero{min-height:56svh;padding-top:6px}
+.hero{padding-top:6px}
 .deco{position:absolute;z-index:0;pointer-events:none;border:var(--bw) solid var(--ink);will-change:transform}
 .deco.d1{width:74px;height:74px;border-radius:50%;background:var(--mint);right:-14px;top:70px;box-shadow:var(--sh-s)}
 .deco.d2{width:56px;height:56px;border-radius:14px;background:var(--peach);left:-20px;top:36%;transform:rotate(14deg);box-shadow:var(--sh-s)}
@@ -169,3 +169,7 @@ html.lenis,html.lenis body{height:auto}
 .card.dev{perspective:700px;transform-style:preserve-3d}
 .card.dev video{will-change:transform}
 @media(prefers-reduced-motion:reduce){.w,.card,.sub{opacity:1 !important;transform:none !important}}
+
+/* navbar bawah dihapus */
+nav.bar{display:none}
+.wrap{padding-bottom:48px}

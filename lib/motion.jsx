@@ -32,11 +32,11 @@ export function Title({ as: T = 'h2', words, hero = false, className }) {
     if (reduced()) return;
     const ctx = gsap.context(() => {
       const ws = ref.current.querySelectorAll('.w');
-      gsap.fromTo(ws, { opacity: 0.1, yPercent: 70, rotate: 5 }, {
-        opacity: 1, yPercent: 0, rotate: 0, ease: 'none', stagger: 0.4,
-        scrollTrigger: hero
-          ? { start: 0, end: '+=460', scrub: 0.6 }
-          : { trigger: ref.current, start: 'top 90%', end: 'top 52%', scrub: 0.6 },
+      // tiap kata muncul bergantian saat judul masuk layar (hero: langsung saat halaman dibuka)
+      gsap.fromTo(ws, { opacity: 0, yPercent: 80, rotate: 6 }, {
+        opacity: 1, yPercent: 0, rotate: 0, duration: 0.7, ease: 'back.out(1.6)', stagger: 0.14,
+        delay: hero ? 0.1 : 0,
+        scrollTrigger: hero ? undefined : { trigger: ref.current, start: 'top 94%', once: true },
       });
     }, ref);
     return () => ctx.revert();
@@ -62,7 +62,7 @@ export function useReveal(root, deps) {
     els.forEach((e) => (e.dataset.rv = '1'));
     gsap.set(els, { opacity: 0, y: 70, scale: 0.93, rotate: (i) => (i % 2 ? 2 : -2) });
     ScrollTrigger.batch(els, {
-      start: 'top 93%', once: true,
+      start: 'top 98%', once: true,
       onEnter: (b) => gsap.to(b, {
         opacity: 1, y: 0, scale: 1, rotate: 0, duration: 0.9, ease: 'back.out(1.5)',
         stagger: 0.12, overwrite: true, clearProps: 'opacity,transform',

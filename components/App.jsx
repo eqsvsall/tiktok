@@ -224,11 +224,6 @@ export default function App() {
   const v = res && (res.downloads.nowm[0] || res.downloads.wm[0]);
   const chips = res ? [['Views', res.views, 'c'], ['Likes', res.likes, 'p'], ['Komen', res.comments, 'y'], ['Share', res.shares, 'l']] : [];
 
-  const tabs = [
-    ['home', 'Home', <><path d="M3 11l9-8 9 8v10H3z" /><path d="M9 21v-7h6v7" /></>],
-    ['history', 'history', <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>],
-    ['settings', 'setting', <><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></>],
-  ];
 
   return (
     <>
@@ -245,7 +240,7 @@ export default function App() {
           <button id="hb" aria-label="Menu" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}><span /><span /><span /></button>
         </div>
         <nav id="menu" className={menu ? 'on' : ''} aria-label="Menu">
-          {PAGES.map((p) => <button key={p} onClick={() => go(p)}>{p === 'settings' ? 'setting' : p === 'home' ? 'Home' : p}</button>)}
+          {PAGES.map((p) => <button key={p} onClick={() => go(p)}>{p === 'settings' ? 'setting' : p === 'home' ? 'Home' : 'history (' + H.length + ')'}</button>)}
           <hr />
           <button className="danger" onClick={() => { setMenu(false); clearAll(); }}>hapus riwayat</button>
         </nav>
@@ -410,16 +405,6 @@ export default function App() {
         )}
       </main>
 
-      <nav className="bar" aria-label="Navigasi utama">
-        <div className="in">
-          {tabs.map(([k, label, d]) => (
-            <button key={k} className={'tab' + (page === k ? ' on' : '')} onClick={() => go(k)}>
-              <svg viewBox="0 0 24 24">{d}</svg>{label}
-              {k === 'history' && H.length > 0 && <span className="n">{H.length > 99 ? '99+' : H.length}</span>}
-            </button>
-          ))}
-        </div>
-      </nav>
 
       <sakuga-toast ref={toastRef} duration="2.2" />
       <div id="md" className={md ? 'on' : ''} role="dialog" aria-modal="true" data-lenis-prevent>
