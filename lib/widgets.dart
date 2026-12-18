@@ -215,6 +215,46 @@ class NeoProgress extends StatelessWidget {
 
 /* ---------- Animasi masuk ---------- */
 /// Dibangun saat masuk layar (list malas), jadi animasi jalan saat discroll.
+/// Clips [child] with a circle that grows from [center] (fraction of the box, 0..1 on
+/// each axis) out to a radius of [fraction] * the distance to the farthest corner —
+/// the classic Material "circular reveal": at fraction 0 nothing shows, at 1 the
+/// circle fully covers the box.
+class CircularRevealClipper extends CustomClipper<Path> {
+  final double fraction;
+  final Alignment center;
+  const CircularRevealClipper(this.fraction, {this.center = Alignment.center});
+  @override
+  Path getClip(Size size) {
+    final c = center.alongSize(size);
+    final corners = [
+      c,
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    final maxR = corners.skip(1).map((p) => (p - c).distance).reduce((a, b) => a > b ? a : b);
+    return Path()..addOval(Rect.fromCircle(center: c, radius: maxR * fraction.clamp(0.0, 1.0)));
+  }
+
+  @override
+  bool shouldReclip(CircularRevealClipper old) => old.fraction != fraction || old.center != center;
+}
+
+/// Drives [CircularRevealClipper] off an `Animation<double>` (0..1) so it can be used
+/// both as a one-shot entrance (an `AnimationController`) and as a page-route transition
+/// (the route's own `animation`).
+class CircularReveal extends AnimatedWidget {
+  final Widget child;
+  final Alignment center;
+  const CircularReveal({super.key, required Animation<double> animation, required this.child, this.center = Alignment.center}) : super(listenable: animation);
+  @override
+  Widget build(BuildContext context) {
+    final a = (listenable as Animation<double>).value;
+    return ClipPath(clipper: CircularRevealClipper(a, center: center), child: child);
+  }
+}
+
 class Reveal extends StatelessWidget {
   final Widget child;
   final int delay;
