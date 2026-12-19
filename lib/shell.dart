@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -17,23 +18,19 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int page = 0;
-  bool menu = false;
 
-  void go(int p) => setState(() { page = p; menu = false; });
+  void go(int p) => setState(() => page = p);
 
   @override
   Widget build(BuildContext context) {
     final s = widget.store;
     return PopScope(
-      canPop: page == 0 && !menu,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (menu) { setState(() => menu = false); } else { go(0); }
-      },
+      canPop: page == 0,
+      onPopInvokedWithResult: (didPop, _) { if (!didPop) go(0); },
       child: Scaffold(
         backgroundColor: C.bg,
         body: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.dark,
+          value: SystemUiOverlayStyle.light,
           child: Stack(children: [
             const Positioned.fill(child: DotGrid()),
             Column(children: [
@@ -48,92 +45,63 @@ class _ShellState extends State<Shell> {
                   ),
                   child: KeyedSubtree(
                     key: ValueKey(page),
-                    child: page == 0 ? HomePage(s) : page == 1 ? HistoryPage(s) : SettingsPage(s),
+                    child: Padding(
+                      // leaves room at the bottom so content can scroll clear of the floating nav bar
+                      padding: EdgeInsets.only(bottom: 88 + MediaQuery.of(context).padding.bottom),
+                      child: page == 0 ? HomePage(s) : page == 1 ? HistoryPage(s) : SettingsPage(s),
+                    ),
                   ),
                 ),
               ),
             ]),
-            if (menu) Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => setState(() => menu = false))),
-            if (menu) Positioned(top: MediaQuery.of(context).padding.top + 84, right: 16, child: _menu()),
+            Positioned(
+              left: 20, right: 20, bottom: MediaQuery.of(context).padding.bottom + 16,
+              child: SizedBox(
+                height: 64,
+                child: ListenableBuilder(
+                  listenable: s,
+                  builder: (_, __) => LiquidGlassNavBar(
+                    index: page,
+                    onChanged: go,
+                    icons: const [Icons.home_rounded, Icons.history_rounded, Icons.settings_rounded],
+                    labels: ['Beranda', 'Riwayat (${s.items.length})', 'Pengaturan'],
+                  ),
+                ),
+              ),
+            ).animate().fadeIn(delay: 200.ms, duration: 400.ms).slideY(begin: .4, end: 0, duration: 550.ms, curve: Curves.easeOutCubic),
           ]),
         ),
       ),
     );
   }
 
-  Widget _header(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 12, 16, 12),
-        decoration: const BoxDecoration(color: Color(0xFFFFFAF0), border: Border(bottom: BorderSide(color: C.ink, width: 3))),
-        child: Row(children: [
-          Pressable(
-            onTap: () => go(0),
-            child: Row(children: [
-              Container(
-                width: 52, height: 52, padding: const EdgeInsets.all(9), decoration: neo(c: C.yellow, r: 14, sh: 4),
-                child: CustomPaint(painter: TikLogoPainter(0, flat: true)),
-              ),
-              const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('tiktok\ndownloader', style: ts(22, h: 1)),
-                Text('no watermark', style: ts(14, c: C.dim)),
-              ]),
-            ]),
-          ).animate().fadeIn(duration: 400.ms).slideX(begin: -.15, end: 0, duration: 600.ms, curve: Curves.easeOutBack),
-          const Spacer(),
-          Pressable(
-            onTap: () => setState(() => menu = !menu),
-            child: Container(
-              width: 52, height: 52, decoration: neo(c: menu ? C.lilac : C.paper, r: 14, sh: 4),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 0; i < 3; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250), curve: Curves.easeOutBack,
-                    margin: const EdgeInsets.symmetric(vertical: 2.5), height: 3.5,
-                    width: menu && i == 1 ? 12 : 24, decoration: BoxDecoration(color: C.ink, borderRadius: BorderRadius.circular(9)),
-                  ),
-              ]),
-            ),
-          ).animate().fadeIn(duration: 400.ms).slideX(begin: .15, end: 0, duration: 600.ms, curve: Curves.easeOutBack),
-        ]),
-      );
-
-  Widget _menu() {
-    final items = [
-      ('Home', 0), ('history (${widget.store.items.length})', 1), ('setting', 2),
-    ];
-    return Container(
-      width: 220, padding: const EdgeInsets.all(8), decoration: neo(r: 16, sh: 6),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        for (var i = 0; i < items.length; i++)
-          Pressable(
-            onTap: () => go(items[i].$2),
-            child: Container(
-              width: double.infinity, margin: const EdgeInsets.symmetric(vertical: 3),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: page == items[i].$2 ? C.lilac : Colors.transparent,
-                border: page == items[i].$2 ? Border.all(color: C.ink, width: 3) : null,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(items[i].$1, style: ts(22)),
-            ),
-          ).animate(delay: (60 * i).ms).fadeIn(duration: 220.ms).slideX(begin: .25, end: 0, duration: 380.ms, curve: Curves.easeOutBack),
-        Container(height: 3, margin: const EdgeInsets.symmetric(vertical: 6), color: C.ink),
-        Pressable(
-          onTap: () async {
-            setState(() => menu = false);
-            if (widget.store.items.isEmpty) return toast(context, 'Riwayat sudah kosong');
-            if (await confirmBox(context, 'hapus semua riwayat download?')) {
-              await widget.store.clear();
-              if (mounted) toast(context, 'Riwayat dihapus');
-            }
-          },
+  Widget _header(BuildContext context) => ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Container(
-            width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Text('hapus riwayat', style: ts(22, c: const Color(0xFFC0392B))),
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 12, 16, 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.05),
+              border: Border(bottom: BorderSide(color: Colors.white.withOpacity(.12), width: 1)),
+            ),
+            child: Row(children: [
+              Pressable(
+                onTap: () => go(0),
+                child: Row(children: [
+                  Container(
+                    width: 50, height: 50, padding: const EdgeInsets.all(9),
+                    decoration: neo(c: C.blue, r: 14, sh: 4),
+                    child: CustomPaint(painter: TikLogoPainter(0, flat: true)),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('tiktok\ndownloader', style: ts(22, h: 1)),
+                    Text('no watermark', style: ts(14, c: C.dim)),
+                  ]),
+                ]),
+              ).animate().fadeIn(duration: 400.ms).slideX(begin: -.15, end: 0, duration: 600.ms, curve: Curves.easeOutBack),
+            ]),
           ),
-        ).animate(delay: 220.ms).fadeIn(duration: 220.ms),
-      ]),
-    ).animate().scale(begin: const Offset(.85, .85), alignment: Alignment.topRight, duration: 320.ms, curve: Curves.easeOutBack).fadeIn(duration: 160.ms);
-  }
+        ),
+      );
 }

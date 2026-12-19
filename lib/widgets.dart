@@ -1,12 +1,15 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:path_drawing/path_drawing.dart';
 import 'package:video_player/video_player.dart';
 import 'api.dart';
 import 'theme.dart';
 
-/* ---------- Logo TikTok versi neo brutalism ---------- */
+/* ---------- Logo TikTok (ikon custom) ---------- */
 const _kNote =
     'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z';
 
@@ -243,15 +246,38 @@ class CircularRevealClipper extends CustomClipper<Path> {
 
 /// Drives [CircularRevealClipper] off an `Animation<double>` (0..1) so it can be used
 /// both as a one-shot entrance (an `AnimationController`) and as a page-route transition
-/// (the route's own `animation`).
+/// (the route's own `animation`). On top of the growing circle, the content itself starts
+/// soft and slightly zoomed and sharpens/settles as the circle passes over it -- a "pulled
+/// into focus through liquid glass" feel, instead of a flat vector-circle wipe.
 class CircularReveal extends AnimatedWidget {
   final Widget child;
   final Alignment center;
-  const CircularReveal({super.key, required Animation<double> animation, required this.child, this.center = Alignment.center}) : super(listenable: animation);
+  final double blurSigma;
+  final double zoomFrom;
+  const CircularReveal({
+    super.key,
+    required Animation<double> animation,
+    required this.child,
+    this.center = Alignment.center,
+    this.blurSigma = 14,
+    this.zoomFrom = 1.1,
+  }) : super(listenable: animation);
   @override
   Widget build(BuildContext context) {
-    final a = (listenable as Animation<double>).value;
-    return ClipPath(clipper: CircularRevealClipper(a, center: center), child: child);
+    final a = (listenable as Animation<double>).value.clamp(0.0, 1.0);
+    // the blur and zoom resolve in the first ~70% of the animation, slightly ahead of the
+    // circle finishing its growth, so by the time the edge reaches the corners the content
+    // underneath has already settled into sharp focus
+    final settle = (a / 0.7).clamp(0.0, 1.0);
+    final sigma = blurSigma * (1 - settle);
+    final scale = zoomFrom + (1 - zoomFrom) * settle;
+    return ClipPath(
+      clipper: CircularRevealClipper(a, center: center),
+      child: Transform.scale(
+        scale: scale,
+        child: sigma <= 0.05 ? child : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child),
+      ),
+    );
   }
 }
 
@@ -489,4 +515,120 @@ class DecoLayer extends StatelessWidget {
           Positioned(right: 14, top: 1800, child: Parallax(ctl, .42, _box(50, C.yellow, round: true))),
         ]),
       );
+}
+
+/* ---------- iOS 26 "Liquid Glass" bottom nav -- draggable, spring-settled ---------- */
+
+/// A frosted floating pill nav bar whose selection blob can be tapped OR dragged:
+/// press anywhere on the bar and the glass blob follows your finger continuously
+/// (squishing slightly as it moves), then springs to the nearest tab on release --
+/// the iOS 26 "Liquid Glass" drag gesture.
+class LiquidGlassNavBar extends StatefulWidget {
+  final List<IconData> icons;
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  const LiquidGlassNavBar({super.key, required this.icons, required this.labels, required this.index, required this.onChanged});
+  @override
+  State<LiquidGlassNavBar> createState() => _LiquidGlassNavBarState();
+}
+
+class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> with SingleTickerProviderStateMixin {
+  late final AnimationController _ac = AnimationController.unbounded(vsync: this)
+    ..addListener(() => setState(() => _pos = _ac.value));
+  late double _pos = widget.index.toDouble();
+  bool _dragging = false;
+  double _barWidth = 0;
+
+  int get _n => widget.icons.length;
+
+  @override
+  void didUpdateWidget(covariant LiquidGlassNavBar old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index && !_dragging) _settleTo(widget.index.toDouble());
+  }
+
+  @override
+  void dispose() { _ac.dispose(); super.dispose(); }
+
+  void _settleTo(double target) {
+    _ac.stop();
+    _ac.animateWith(SpringSimulation(const SpringDescription(mass: .9, stiffness: 180, damping: 16), _pos, target, 0));
+  }
+
+  double _indexFromLocalX(double x) => (x / (_barWidth / _n)).clamp(0.0, _n - 1.0);
+
+  void _onDown(DragDownDetails d) { _ac.stop(); setState(() { _dragging = true; _pos = _indexFromLocalX(d.localPosition.dx); }); }
+  void _onUpdate(DragUpdateDetails d) => setState(() => _pos = _indexFromLocalX(d.localPosition.dx));
+  void _onEnd(DragEndDetails d) {
+    final target = _pos.round().clamp(0, _n - 1);
+    setState(() => _dragging = false);
+    _settleTo(target.toDouble());
+    if (target != widget.index) { HapticFeedback.selectionClick(); widget.onChanged(target); }
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        _barWidth = c.maxWidth;
+        final per = _barWidth / _n;
+        final frac = _pos - _pos.floorToDouble();
+        // peaks while the blob sits between two tabs; 0 when resting exactly on one
+        final squish = (math.sin(frac * math.pi)).abs() * (_dragging ? 1 : .5);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(34),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: GestureDetector(
+              onPanDown: _onDown,
+              onPanUpdate: _onUpdate,
+              onPanEnd: _onEnd,
+              onPanCancel: () => setState(() => _dragging = false),
+              child: Container(
+                height: 64,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.07),
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(color: Colors.white.withOpacity(.20), width: 1.2),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(.5), blurRadius: 26, offset: const Offset(0, 12))],
+                ),
+                child: Stack(children: [
+                  Positioned(
+                    left: _pos * per + 6,
+                    top: 6,
+                    bottom: 6,
+                    width: (per - 12) + squish * 14,
+                    child: Transform.scale(
+                      scaleY: 1 - squish * .14,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Colors.white.withOpacity(.4), C.blue.withOpacity(.85)],
+                          ),
+                          boxShadow: [BoxShadow(color: C.blue.withOpacity(.55), blurRadius: 18)],
+                          border: Border.all(color: Colors.white.withOpacity(.5), width: 1),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(children: [for (var i = 0; i < _n; i++) Expanded(child: _tab(i))]),
+                ]),
+              ),
+            ),
+          ),
+        );
+      });
+
+  Widget _tab(int i) {
+    final active = (1 - (_pos - i).abs()).clamp(0.0, 1.0);
+    return SizedBox(
+      height: 64,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+        Icon(widget.icons[i], size: 22, color: Color.lerp(Colors.white60, Colors.white, active)),
+        const SizedBox(height: 3),
+        Text(widget.labels[i], style: ts(11, c: Color.lerp(Colors.white54, Colors.white, active)!, h: 1)),
+      ]),
+    );
+  }
 }

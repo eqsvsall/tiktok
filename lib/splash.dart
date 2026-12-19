@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'shell.dart';
 import 'store.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+// roughly where the logo sits inside the centred column (the column is taller below
+// the logo than above it, so true visual centre of the logo is a bit above screen centre)
+const _kLogoCenter = Alignment(0, -0.22);
 
 class SplashScreen extends StatefulWidget {
   final AppStore store;
@@ -13,22 +18,24 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  // drives the circle that reveals the splash itself when the screen first opens
-  late final AnimationController _reveal = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  // drives the circle that reveals the splash itself -- spring-driven so it eases in
+  // with a liquid, slightly elastic settle rather than a flat timed curve
+  late final AnimationController _reveal = AnimationController.unbounded(vsync: this);
 
   @override
   void initState() {
     super.initState();
-    _reveal.forward();
-    Future.delayed(const Duration(milliseconds: 3000), () {
+    _reveal.animateWith(SpringSimulation(const SpringDescription(mass: 1, stiffness: 70, damping: 14), 0, 1, 0));
+    Future.delayed(const Duration(milliseconds: 3400), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 650),
+        transitionDuration: const Duration(milliseconds: 750),
         pageBuilder: (_, __, ___) => Shell(widget.store),
-        // the incoming Shell is unmasked by a circle growing from screen centre --
-        // the same circular-reveal language the splash opened with
+        // the incoming Shell is pulled into focus through the same liquid-glass circle
+        // the splash opened with, centred on the same spot
         transitionsBuilder: (_, a, __, child) => CircularReveal(
           animation: CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
+          center: _kLogoCenter,
           child: child,
         ),
       ));
@@ -47,9 +54,24 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     return Scaffold(
       backgroundColor: C.bg,
       body: CircularReveal(
-        animation: CurvedAnimation(parent: _reveal, curve: Curves.easeOutCubic),
+        animation: _reveal,
+        center: _kLogoCenter,
         child: Stack(children: [
           const Positioned.fill(child: DotGrid()),
+          // a soft glow that blooms behind the logo as the glass opens, reinforcing the
+          // "light coming through" feeling instead of a flat colour cut
+          Center(
+            child: AnimatedBuilder(
+              animation: _reveal,
+              builder: (_, __) => Opacity(
+                opacity: _reveal.value.clamp(0.0, 1.0) * .55,
+                child: Container(
+                  width: 260, height: 260,
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [C.blue.withOpacity(.45), Colors.transparent])),
+                ),
+              ),
+            ),
+          ),
           Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               // logo: lapisan pink/mint "menghantam" keluar dengan membal
@@ -78,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 angle: -.04,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                  decoration: neo(c: C.yellow, r: 12, sh: 5),
+                  decoration: neo(c: C.blue, r: 12, sh: 5),
                   child: Text('Download', style: ts(34)),
                 ),
               )

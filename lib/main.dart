@@ -8,7 +8,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark,
+    statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light,
   ));
   final store = await AppStore.load();
   runApp(TikApp(store));
@@ -22,9 +22,9 @@ class TikApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'TikTok Download',
         theme: ThemeData(
-          useMaterial3: true, fontFamily: kFont, scaffoldBackgroundColor: C.bg,
-          colorScheme: ColorScheme.fromSeed(seedColor: C.pink, brightness: Brightness.light).copyWith(primary: C.ink, surface: C.bg),
-          textSelectionTheme: const TextSelectionThemeData(cursorColor: C.ink, selectionColor: Color(0x55FFB8D9), selectionHandleColor: C.ink),
+          useMaterial3: true, fontFamily: kFont, scaffoldBackgroundColor: C.bg, brightness: Brightness.dark,
+          colorScheme: ColorScheme.fromSeed(seedColor: C.blue, brightness: Brightness.dark).copyWith(primary: C.blue, surface: C.bg),
+          textSelectionTheme: const TextSelectionThemeData(cursorColor: C.blue, selectionColor: Color(0x550A84FF), selectionHandleColor: C.blue),
         ),
         home: SplashScreen(store),
       );
