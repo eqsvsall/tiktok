@@ -9,7 +9,13 @@ import 'store.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const _kinds = {'mp4': ('mp4', C.mint), 'mp4wm': ('mp4 wm', C.yellow), 'mp3': ('mp3', C.peach), 'img': ('foto', C.pink)};
+(String, Color) _kindInfo(String k) => switch (k) {
+  'mp4' => ('mp4', C.mint),
+  'mp4wm' => ('mp4 wm', C.yellow),
+  'mp3' => ('mp3', C.peach),
+  'img' => ('foto', C.pink),
+  _ => ('file', C.track),
+};
 
 class HistoryPage extends StatefulWidget {
   final AppStore store;
@@ -98,7 +104,7 @@ class _HistoryPageState extends State<HistoryPage> {
       );
 
   Widget _card(HistItem it) {
-    final k = _kinds[it.kind] ?? ('file', C.track);
+    final k = _kindInfo(it.kind);
     final d = DateTime.fromMillisecondsSinceEpoch(it.ts);
     String two(int n) => n.toString().padLeft(2, '0');
     final date = '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}.${two(d.minute)}';

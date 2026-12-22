@@ -1,6 +1,5 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'history.dart';
 import 'home.dart';
@@ -29,48 +28,45 @@ class _ShellState extends State<Shell> {
       onPopInvokedWithResult: (didPop, _) { if (!didPop) go(0); },
       child: Scaffold(
         backgroundColor: C.bg,
-        body: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
-          child: Stack(children: [
-            const Positioned.fill(child: DotGrid()),
-            Column(children: [
-              _header(context),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 380),
-                  switchInCurve: Curves.easeOutCubic,
-                  transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a,
-                    child: SlideTransition(position: Tween(begin: const Offset(0, .04), end: Offset.zero).animate(a), child: child),
-                  ),
-                  child: KeyedSubtree(
-                    key: ValueKey(page),
-                    child: Padding(
-                      // leaves room at the bottom so content can scroll clear of the floating nav bar
-                      padding: EdgeInsets.only(bottom: 88 + MediaQuery.of(context).padding.bottom),
-                      child: page == 0 ? HomePage(s) : page == 1 ? HistoryPage(s) : SettingsPage(s),
-                    ),
+        body: Stack(children: [
+          const Positioned.fill(child: DotGrid()),
+          Column(children: [
+            _header(context),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 380),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(position: Tween(begin: const Offset(0, .04), end: Offset.zero).animate(a), child: child),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(page),
+                  child: Padding(
+                    // leaves room at the bottom so content can scroll clear of the floating nav bar
+                    padding: EdgeInsets.only(bottom: 88 + MediaQuery.of(context).padding.bottom),
+                    child: page == 0 ? HomePage(s) : page == 1 ? HistoryPage(s) : SettingsPage(s),
                   ),
                 ),
               ),
-            ]),
-            Positioned(
-              left: 20, right: 20, bottom: MediaQuery.of(context).padding.bottom + 16,
-              child: SizedBox(
-                height: 64,
-                child: ListenableBuilder(
-                  listenable: s,
-                  builder: (_, __) => LiquidGlassNavBar(
-                    index: page,
-                    onChanged: go,
-                    icons: const [Icons.home_rounded, Icons.history_rounded, Icons.settings_rounded],
-                    labels: ['Beranda', 'Riwayat (${s.items.length})', 'Pengaturan'],
-                  ),
-                ),
-              ),
-            ).animate().fadeIn(delay: 200.ms, duration: 400.ms).slideY(begin: .4, end: 0, duration: 550.ms, curve: Curves.easeOutCubic),
+            ),
           ]),
-        ),
+          Positioned(
+            left: 20, right: 20, bottom: MediaQuery.of(context).padding.bottom + 16,
+            child: SizedBox(
+              height: 64,
+              child: ListenableBuilder(
+                listenable: s,
+                builder: (_, __) => LiquidGlassNavBar(
+                  index: page,
+                  onChanged: go,
+                  icons: const [Icons.home_rounded, Icons.history_rounded, Icons.settings_rounded],
+                  labels: ['Beranda', 'Riwayat (${s.items.length})', 'Pengaturan'],
+                ),
+              ),
+            ),
+          ).animate().fadeIn(delay: 200.ms, duration: 400.ms).slideY(begin: .4, end: 0, duration: 550.ms, curve: Curves.easeOutCubic),
+        ]),
       ),
     );
   }
@@ -81,8 +77,8 @@ class _ShellState extends State<Shell> {
           child: Container(
             padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 12, 16, 12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.05),
-              border: Border(bottom: BorderSide(color: Colors.white.withOpacity(.12), width: 1)),
+              color: C.ink.withOpacity(.04),
+              border: Border(bottom: BorderSide(color: C.ink.withOpacity(.10), width: 1)),
             ),
             child: Row(children: [
               Pressable(

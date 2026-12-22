@@ -9,7 +9,7 @@ import 'package:video_player/video_player.dart';
 import 'api.dart';
 import 'theme.dart';
 
-/* ---------- Logo TikTok (ikon custom) ---------- */
+/* ---------- Logo TikTok versi neo brutalism ---------- */
 const _kNote =
     'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z';
 
@@ -45,12 +45,37 @@ class TikLogoPainter extends CustomPainter {
   bool shouldRepaint(TikLogoPainter o) => o.t != t || o.flat != flat;
 }
 
+/// Traces the same logo path as a growing stroke outline -- a literal "the logo draws
+/// itself" animation, used by the splash screen before the full coloured logo fades in.
+class TikLogoDrawPainter extends CustomPainter {
+  final double progress; // 0..1, how much of the outline has been drawn
+  final Color color;
+  TikLogoDrawPainter(this.progress, {this.color = Colors.white});
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final path = parseSvgPathData(_kNote);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final metric in path.computeMetrics()) {
+      canvas.drawPath(metric.extractPath(0, metric.length * progress.clamp(0.0, 1.0)), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(TikLogoDrawPainter o) => o.progress != progress || o.color != color;
+}
+
 /// Teks tebal bergaris + bayangan keras
 class OutlinedText extends StatelessWidget {
   final String text;
   final double size;
-  final Color fill, shadow;
-  const OutlinedText(this.text, this.size, {super.key, this.fill = C.paper, this.shadow = C.ink});
+  final Color? fill, shadow;
+  const OutlinedText(this.text, this.size, {super.key, this.fill, this.shadow});
   @override
   Widget build(BuildContext context) {
     final w = size * .09;
@@ -62,9 +87,9 @@ class OutlinedText extends StatelessWidget {
             : ts(size, c: c, h: 1));
     final o = size * .07;
     return Stack(clipBehavior: Clip.none, children: [
-      Transform.translate(offset: Offset(o, o), child: t(shadow, stroke: true)),
+      Transform.translate(offset: Offset(o, o), child: t(shadow ?? C.ink, stroke: true)),
       t(C.ink, stroke: true),
-      t(fill),
+      t(fill ?? C.paper),
     ]);
   }
 }
@@ -92,10 +117,10 @@ class _DotPainter extends CustomPainter {
 class NeoButton extends StatefulWidget {
   final String label;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final bool block;
   final double font;
-  const NeoButton(this.label, {super.key, this.onTap, this.color = C.lilac, this.block = true, this.font = 21});
+  const NeoButton(this.label, {super.key, this.onTap, this.color, this.block = true, this.font = 21});
   @override
   State<NeoButton> createState() => NeoButtonState();
 }
@@ -120,7 +145,7 @@ class NeoButtonState extends State<NeoButton> {
         transform: Matrix4.translationValues(_down ? 4 : 0, _down ? 4 : 0, 0),
         padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 22),
         alignment: Alignment.center,
-        decoration: neo(c: _done ? C.mint : widget.color, r: 12, sh: _down ? 0 : 4),
+        decoration: neo(c: _done ? C.mint : (widget.color ?? C.lilac), r: 12, sh: _down ? 0 : 4),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 160),
           child: Text(_done ? '✓ ${widget.label}' : widget.label,
@@ -167,51 +192,121 @@ class NeoChip extends StatelessWidget {
       ).animate().scale(begin: const Offset(.6, .6), duration: 500.ms, curve: Curves.elasticOut);
 }
 
-class NeoToggle extends StatelessWidget {
+/// A frosted "liquid glass" switch: the blob slides with real spring physics and
+/// glows blue when on, instead of a flat colour swap on a fixed-duration curve.
+class NeoToggle extends StatefulWidget {
   final bool on;
   final ValueChanged<bool> onChanged;
   const NeoToggle(this.on, this.onChanged, {super.key});
   @override
-  Widget build(BuildContext context) => Pressable(
-        onTap: () => onChanged(!on),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250), curve: Curves.easeOutBack,
-          width: 58, height: 32, padding: const EdgeInsets.all(3),
-          decoration: neo(c: on ? C.mint : C.track, r: 999, sh: 2, bw: 3),
-          child: AnimatedAlign(
-            duration: const Duration(milliseconds: 300), curve: Curves.easeOutBack,
-            alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(width: 20, height: 20, decoration: BoxDecoration(color: C.ink, borderRadius: BorderRadius.circular(99))),
-          ),
-        ),
-      );
+  State<NeoToggle> createState() => _NeoToggleState();
 }
 
-/// value null/-1 = indeterminate
+class _NeoToggleState extends State<NeoToggle> with SingleTickerProviderStateMixin {
+  late final AnimationController _ac = AnimationController.unbounded(vsync: this)
+    ..addListener(() => setState(() {}))
+    ..value = widget.on ? 1 : 0;
+
+  @override
+  void didUpdateWidget(covariant NeoToggle old) {
+    super.didUpdateWidget(old);
+    if (old.on != widget.on) _settle(widget.on);
+  }
+
+  void _settle(bool on) {
+    _ac.stop();
+    _ac.animateWith(SpringSimulation(const SpringDescription(mass: .8, stiffness: 220, damping: 16), _ac.value, on ? 1 : 0, 0));
+  }
+
+  @override
+  void dispose() { _ac.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = _ac.value.clamp(0.0, 1.0);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () { HapticFeedback.selectionClick(); widget.onChanged(!widget.on); },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            width: 58, height: 32, padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: C.ink.withOpacity(.14), width: 1.4),
+              color: Color.lerp(C.track, C.blue.withOpacity(.4), v),
+            ),
+            child: Align(
+              alignment: Alignment(-1 + v * 2, 0),
+              child: Container(
+                width: 26, height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withOpacity(.9), Color.lerp(C.paper, C.blue, v)!]),
+                  boxShadow: [BoxShadow(color: C.blue.withOpacity(v * .55), blurRadius: 10)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The TikTok downloader's progress bar, as a frosted glass slide track: a blurred
+/// glass tube with a glowing blue fill and a brighter "head" glint riding its leading
+/// edge -- like a bead of liquid moving through the glass. value null/-1 = indeterminate.
 class NeoProgress extends StatelessWidget {
   final double? value;
   const NeoProgress({super.key, this.value});
+
+  Widget _fill(double widthFactor) => FractionallySizedBox(
+        widthFactor: widthFactor.clamp(0.001, 1.0),
+        alignment: Alignment.centerLeft,
+        child: Stack(children: [
+          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [C.blue.withOpacity(.55), C.blue]))),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 14,
+              decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.transparent, Colors.white.withOpacity(.85)])),
+            ),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final det = value != null && value! >= 0;
-    return Container(
-      height: 20,
-      decoration: neo(c: C.track, r: 999, sh: 0, bw: 3),
-      clipBehavior: Clip.antiAlias,
-      child: det
-          ? Align(
-              alignment: Alignment.centerLeft,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: value!.clamp(0, 1).toDouble()),
-                duration: const Duration(milliseconds: 250),
-                builder: (_, v, __) => FractionallySizedBox(widthFactor: v, child: Container(color: C.pink)),
-              ))
-          : FractionallySizedBox(
-              widthFactor: .38, alignment: Alignment.centerLeft,
-              child: Container(color: C.pink)
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: Container(
+          height: 20,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: C.track,
+            border: Border.all(color: C.ink.withOpacity(.14), width: 1.4),
+            boxShadow: [BoxShadow(color: C.blue.withOpacity(.25), blurRadius: 14)],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: det
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: value!.clamp(0, 1).toDouble()),
+                    duration: const Duration(milliseconds: 250),
+                    builder: (_, v, __) => _fill(v),
+                  ))
+              : _fill(.38)
                   .animate(onPlay: (c) => c.repeat())
                   .slideX(begin: -1, end: 2.6, duration: 1000.ms, curve: Curves.easeInOut),
-            ),
+        ),
+      ),
     );
   }
 }
@@ -246,38 +341,15 @@ class CircularRevealClipper extends CustomClipper<Path> {
 
 /// Drives [CircularRevealClipper] off an `Animation<double>` (0..1) so it can be used
 /// both as a one-shot entrance (an `AnimationController`) and as a page-route transition
-/// (the route's own `animation`). On top of the growing circle, the content itself starts
-/// soft and slightly zoomed and sharpens/settles as the circle passes over it -- a "pulled
-/// into focus through liquid glass" feel, instead of a flat vector-circle wipe.
+/// (the route's own `animation`).
 class CircularReveal extends AnimatedWidget {
   final Widget child;
   final Alignment center;
-  final double blurSigma;
-  final double zoomFrom;
-  const CircularReveal({
-    super.key,
-    required Animation<double> animation,
-    required this.child,
-    this.center = Alignment.center,
-    this.blurSigma = 14,
-    this.zoomFrom = 1.1,
-  }) : super(listenable: animation);
+  const CircularReveal({super.key, required Animation<double> animation, required this.child, this.center = Alignment.center}) : super(listenable: animation);
   @override
   Widget build(BuildContext context) {
-    final a = (listenable as Animation<double>).value.clamp(0.0, 1.0);
-    // the blur and zoom resolve in the first ~70% of the animation, slightly ahead of the
-    // circle finishing its growth, so by the time the edge reaches the corners the content
-    // underneath has already settled into sharp focus
-    final settle = (a / 0.7).clamp(0.0, 1.0);
-    final sigma = blurSigma * (1 - settle);
-    final scale = zoomFrom + (1 - zoomFrom) * settle;
-    return ClipPath(
-      clipper: CircularRevealClipper(a, center: center),
-      child: Transform.scale(
-        scale: scale,
-        child: sigma <= 0.05 ? child : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child),
-      ),
-    );
+    final a = (listenable as Animation<double>).value;
+    return ClipPath(clipper: CircularRevealClipper(a, center: center), child: child);
   }
 }
 
@@ -448,7 +520,7 @@ class _VideoBoxState extends State<VideoBox> with AutomaticKeepAliveClientMixin 
       return Container(
         height: 190, margin: const EdgeInsets.only(top: 12), alignment: Alignment.center,
         decoration: neo(c: C.ink, r: 12, sh: 0),
-        child: const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: C.paper, strokeWidth: 3)),
+        child: SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: C.paper, strokeWidth: 3)),
       );
     }
     final v = ctl.value;
@@ -476,7 +548,7 @@ class _VideoBoxState extends State<VideoBox> with AutomaticKeepAliveClientMixin 
                   scale: val.isPlaying ? 0 : 1, duration: const Duration(milliseconds: 280), curve: Curves.easeOutBack,
                   child: Container(
                     width: 62, height: 62, decoration: neo(c: C.yellow, r: 999, sh: 3),
-                    child: const Icon(Icons.play_arrow_rounded, size: 38, color: C.ink),
+                    child: Icon(Icons.play_arrow_rounded, size: 38, color: C.ink),
                   ),
                 ),
               ),
@@ -501,7 +573,7 @@ class DecoLayer extends StatelessWidget {
             shape: round ? BoxShape.circle : BoxShape.rectangle,
             borderRadius: round ? null : BorderRadius.circular(12),
             border: Border.all(color: C.ink, width: 3),
-            boxShadow: ring ? null : const [BoxShadow(color: C.ink, offset: Offset(3, 3))],
+            boxShadow: ring ? null : [BoxShadow(color: C.ink, offset: const Offset(3, 3))],
           ),
         ),
       );
@@ -522,7 +594,8 @@ class DecoLayer extends StatelessWidget {
 /// A frosted floating pill nav bar whose selection blob can be tapped OR dragged:
 /// press anywhere on the bar and the glass blob follows your finger continuously
 /// (squishing slightly as it moves), then springs to the nearest tab on release --
-/// the iOS 26 "Liquid Glass" drag gesture.
+/// the iOS 26 "Liquid Glass" drag gesture. Reads [C.*] live, so it relights correctly
+/// in both light and dark mode with no extra wiring.
 class LiquidGlassNavBar extends StatefulWidget {
   final List<IconData> icons;
   final List<String> labels;
@@ -572,7 +645,6 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> with SingleTicker
         _barWidth = c.maxWidth;
         final per = _barWidth / _n;
         final frac = _pos - _pos.floorToDouble();
-        // peaks while the blob sits between two tabs; 0 when resting exactly on one
         final squish = (math.sin(frac * math.pi)).abs() * (_dragging ? 1 : .5);
         return ClipRRect(
           borderRadius: BorderRadius.circular(34),
@@ -586,10 +658,10 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> with SingleTicker
               child: Container(
                 height: 64,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(.07),
+                  color: C.ink.withOpacity(gIsDark.value ? .07 : .06),
                   borderRadius: BorderRadius.circular(34),
-                  border: Border.all(color: Colors.white.withOpacity(.20), width: 1.2),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(.5), blurRadius: 26, offset: const Offset(0, 12))],
+                  border: Border.all(color: C.ink.withOpacity(.16), width: 1.2),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(gIsDark.value ? .5 : .16), blurRadius: 26, offset: const Offset(0, 12))],
                 ),
                 child: Stack(children: [
                   Positioned(
@@ -625,9 +697,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar> with SingleTicker
     return SizedBox(
       height: 64,
       child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-        Icon(widget.icons[i], size: 22, color: Color.lerp(Colors.white60, Colors.white, active)),
+        Icon(widget.icons[i], size: 22, color: Color.lerp(C.dim, Colors.white, active)),
         const SizedBox(height: 3),
-        Text(widget.labels[i], style: ts(11, c: Color.lerp(Colors.white54, Colors.white, active)!, h: 1)),
+        Text(widget.labels[i], style: ts(11, c: Color.lerp(C.dim, Colors.white, active), h: 1)),
       ]),
     );
   }

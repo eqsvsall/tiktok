@@ -70,11 +70,22 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Container(
                   padding: const EdgeInsets.all(18), decoration: neo(r: 18, sh: 6),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const WordTitle([[TW('tampilan')]], size: 36),
+                    const SizedBox(height: 6),
+                    _toggle('mode gelap', s.isDark ? 'aktif -- ketuk untuk kembali terang' : 'nonaktif -- aplikasi memakai tema terang', s.isDark, s.setDark),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 22),
+              Reveal(
+                child: Container(
+                  padding: const EdgeInsets.all(18), decoration: neo(r: 18, sh: 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const WordTitle([[TW('preferensi')]], size: 36),
                     const SizedBox(height: 6),
                     _toggle('simpan otomatis ke history', 'salinan file disimpan di aplikasi', s.autosave, s.setAutosave),
                     Container(height: 3, color: C.ink.withOpacity(.12)),
-                    _toggle('download via server', 'aktifkan kalau download langsung gagal', s.proxyFirst, s.setProxyFirst),
+                    _toggle('mode kompatibilitas unduhan', 'aktifkan kalau download langsung gagal', s.proxyFirst, s.setProxyFirst),
                     const SizedBox(height: 8),
                     Text('${s.items.length} item di history', style: ts(16, c: C.dim)),
                     const SizedBox(height: 12),

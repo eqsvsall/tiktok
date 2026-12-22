@@ -151,8 +151,8 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 22),
           WordTitle([
             [const TW('paste.')],
-            [const TW('download.', bg: C.pink, rot: -1.5)],
-            [const TW('selesai.', bg: C.yellow, rot: 1)],
+            [TW('download.', bg: C.pink, rot: -1.5)],
+            [TW('selesai.', bg: C.yellow, rot: 1)],
           ], size: size, delay: 250),
           const SizedBox(height: 14),
           Reveal(delay: 700, child: Text('tempel link video tiktok, pilih mp4 atau mp3, langsung tersimpan.', style: ts(21, c: C.dim, h: 1.3))),
@@ -194,7 +194,7 @@ class _HomePageState extends State<HomePage> {
                 padding: const EdgeInsets.all(5),
                 child: Pressable(
                   onTap: _paste,
-                  child: Container(width: 46, height: 46, decoration: neo(c: C.mint, r: 10, sh: 2), child: const Icon(Icons.content_paste_rounded, color: C.ink)),
+                  child: Container(width: 46, height: 46, decoration: neo(c: C.mint, r: 10, sh: 2), child: Icon(Icons.content_paste_rounded, color: C.ink)),
                 ),
               ),
             ]),

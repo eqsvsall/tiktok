@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'theme.dart';
 
 const kMaxHistory = 40;
 
@@ -27,6 +28,7 @@ class AppStore extends ChangeNotifier {
   List<HistItem> items = [];
   bool autosave = true;
   bool proxyFirst = false;
+  bool isDark = false;
   late SharedPreferences _p;
   late Directory dir;
 
@@ -38,6 +40,9 @@ class AppStore extends ChangeNotifier {
     await s.dir.create(recursive: true);
     s.autosave = s._p.getBool('autosave') ?? true;
     s.proxyFirst = s._p.getBool('proxyFirst') ?? false;
+    // white on first launch, as asked -- only loads true after the user flips it once
+    s.isDark = s._p.getBool('isDark') ?? false;
+    gIsDark.value = s.isDark;
     final raw = s._p.getString('hist');
     if (raw != null) {
       try {
@@ -54,6 +59,7 @@ class AppStore extends ChangeNotifier {
 
   Future<void> setAutosave(bool v) async { autosave = v; await _p.setBool('autosave', v); notifyListeners(); }
   Future<void> setProxyFirst(bool v) async { proxyFirst = v; await _p.setBool('proxyFirst', v); notifyListeners(); }
+  Future<void> setDark(bool v) async { isDark = v; gIsDark.value = v; await _p.setBool('isDark', v); notifyListeners(); }
 
   Future<void> _rm(HistItem it) async {
     if (it.path != null) { try { await File(it.path!).delete(); } catch (_) {} }
