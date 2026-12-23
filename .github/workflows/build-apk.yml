@@ -21,8 +21,9 @@ jobs:
           channel: stable
           cache: true
 
+      # folder android/ dibuat otomatis, jadi repo cukup berisi lib/, assets/, pubspec.yaml
       - name: Generate Android project
-        run: flutter create --platforms=android --org com.tiktokdl --project-name tiktok_dl .
+        run: flutter create --platforms=android --org com.eqsvsall --project-name tiktok_download .
 
       - name: Izin + nama aplikasi
         run: |
@@ -38,7 +39,10 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release --split-per-abi
 
+      - name: Ganti nama APK
+        run: cd build/app/outputs/flutter-apk && for f in app-*-release.apk; do a=${f#app-}; cp "$f" "TiktokDL-${a%-release.apk}.apk"; done
+
       - uses: actions/upload-artifact@v4
         with:
-          name: tiktokdl-apk
-          path: build/app/outputs/flutter-apk/*-release.apk
+          name: TiktokDL-apk
+          path: build/app/outputs/flutter-apk/TiktokDL-*.apk

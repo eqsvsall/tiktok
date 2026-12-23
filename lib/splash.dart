@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'shell.dart';
 import 'store.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class SplashScreen extends StatefulWidget {
   final AppStore store;
@@ -11,86 +12,68 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  // drives the circle that reveals the splash itself when the screen first opens
+  late final AnimationController _reveal = AnimationController(vsync: this, duration: Duration(milliseconds: 900));
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 1600), () {
+    _reveal.forward();
+    Future.delayed(Duration(milliseconds: 3000), () {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => Shell(widget.store),
-          transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
-          transitionDuration: const Duration(milliseconds: 450),
+      Navigator.of(context).pushReplacement(PageRouteBuilder(
+        transitionDuration: Duration(milliseconds: 650),
+        pageBuilder: (_, __, ___) => Shell(widget.store),
+        // the incoming Shell is unmasked by a circle growing from screen centre --
+        // the same circular-reveal language the splash opened with
+        transitionsBuilder: (_, a, __, child) => CircularReveal(
+          animation: CurvedAnimation(parent: a, curve: Curves.easeOutCubic),
+          child: child,
         ),
-      );
+      ));
     });
   }
 
   @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    const word = 'TikTok';
     return Scaffold(
-      backgroundColor: c.bg,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [c.primary, c.primary.withValues(alpha: 0.7)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: c.primary.withValues(alpha: 0.4),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
+      backgroundColor: C.bg,
+      body: CircularReveal(
+        animation: CurvedAnimation(parent: _reveal, curve: Curves.easeOutCubic),
+        child: Stack(children: [
+          Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              // logo: lapisan pink/mint "menghantam" keluar dengan membal
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(milliseconds: 1300),
+                curve: Curves.elasticOut,
+                builder: (_, v, __) => Transform.rotate(
+                  angle: (1 - v) * -.6,
+                  child: Transform.scale(
+                    scale: v.clamp(0.0, 1.25).toDouble(),
+                    child: SizedBox(width: 150, height: 150, child: CustomPaint(painter: TikLogoPainter(v.clamp(0.0, 1.5).toDouble()))),
                   ),
-                ],
-              ),
-              child: const Icon(Icons.download_rounded, color: Colors.white, size: 42),
-            )
-                .animate()
-                .scale(begin: const Offset(0.6, 0.6), duration: 600.ms, curve: Curves.easeOutBack)
-                .fadeIn(duration: 400.ms),
-            const SizedBox(height: 24),
-            Text(
-              'TiktokDL',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w800,
-                color: c.ink,
-                letterSpacing: -0.5,
-              ),
-            )
-                .animate(delay: 200.ms)
-                .fadeIn(duration: 400.ms)
-                .slideY(begin: 0.3, end: 0, duration: 500.ms, curve: Curves.easeOutCubic),
-            const SizedBox(height: 8),
-            Text(
-              'Download tanpa watermark',
-              style: TextStyle(fontSize: 14, color: c.muted, fontWeight: FontWeight.w500),
-            ).animate(delay: 400.ms).fadeIn(duration: 400.ms),
-            const SizedBox(height: 40),
-            SizedBox(
-              width: 120,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  minHeight: 4,
-                  backgroundColor: c.surface2,
-                  color: c.primary,
                 ),
               ),
-            ).animate(delay: 500.ms).fadeIn(duration: 300.ms),
-          ],
-        ),
+              SizedBox(height: 22),
+              Text('TiktokDL', style: ts(48)).animate(delay: 600.ms).fadeIn().slideY(begin: .4, end: 0, curve: Curves.easeOutCubic),
+              SizedBox(height: 46),
+              SizedBox(width: 150, child: AppProgress())
+                  .animate(delay: 1000.ms)
+                  .fadeIn(duration: 400.ms)
+                  .slideY(begin: .5, end: 0, duration: 500.ms, curve: Curves.easeOut),
+            ]),
+          ),
+        ]),
       ),
     );
   }

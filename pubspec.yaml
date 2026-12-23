@@ -1,7 +1,7 @@
-name: tiktok_dl
-description: TiktokDL - unduh video TikTok tanpa watermark, MP3, dan foto.
+name: tiktok_download
+description: TiktokDL - downloader video, mp3, dan foto TikTok.
 publish_to: "none"
-version: 3.0.0+1
+version: 3.0.0+3
 
 environment:
   sdk: ^3.3.0
@@ -9,10 +9,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  liquid_glass_widgets: 1.31.0
   flutter_animate: ^4.5.0
   dio: ^5.7.0
   shared_preferences: ^2.3.0
   path_provider: ^2.1.4
+  path_drawing: ^1.0.1
   gal: ^2.3.0
   flutter_file_dialog: ^3.0.2
   video_player: ^2.9.0
@@ -29,23 +31,19 @@ flutter:
   uses-material-design: true
   assets:
     - assets/media/
-  fonts:
-    - family: MetalMania
-      fonts:
-        - asset: assets/fonts/metal-mania.ttf
 
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: assets/icon/icon.png
-  adaptive_icon_background: "#0EA5E9"
+  adaptive_icon_background: "#16181C"
   adaptive_icon_foreground: assets/icon/icon_fg.png
   min_sdk_android: 21
 
 flutter_native_splash:
-  color: "#F5F7FB"
+  color: "#F4F5F9"
   android: true
   ios: false
   web: false
   android_12:
-    color: "#F5F7FB"
+    color: "#F4F5F9"
