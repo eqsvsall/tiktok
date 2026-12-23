@@ -8,34 +8,39 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = await AppStore.load();
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: store.isDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+  ));
   runApp(TikApp(store));
 }
 
 class TikApp extends StatelessWidget {
   final AppStore store;
   const TikApp(this.store, {super.key});
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        // rebuilds the whole app -- including the MaterialApp's own theme below --
-        // whenever store.setDark() flips the light/dark mode
-        listenable: store,
-        builder: (context, _) {
-          SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: store.isDark ? Brightness.light : Brightness.dark,
-          ));
-          return MaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'TikTok Download',
-            theme: ThemeData(
-              useMaterial3: true, fontFamily: kFont, scaffoldBackgroundColor: C.bg,
-              brightness: store.isDark ? Brightness.dark : Brightness.light,
-              colorScheme: ColorScheme.fromSeed(seedColor: C.blue, brightness: store.isDark ? Brightness.dark : Brightness.light)
-                  .copyWith(primary: C.blue, surface: C.bg),
-              textSelectionTheme: TextSelectionThemeData(cursorColor: C.blue, selectionColor: C.blue.withOpacity(.3), selectionHandleColor: C.blue),
-            ),
-            home: SplashScreen(store),
-          );
-        },
-      );
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (_, __) {
+        final dark = store.isDark;
+        SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        ));
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'TiktokDL',
+          theme: AppTheme.of(AppColors.light),
+          darkTheme: AppTheme.of(AppColors.dark),
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          home: SplashScreen(store),
+        );
+      },
+    );
+  }
 }

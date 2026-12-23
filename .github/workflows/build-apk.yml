@@ -21,15 +21,14 @@ jobs:
           channel: stable
           cache: true
 
-      # folder android/ dibuat otomatis, jadi repo cukup berisi lib/, assets/, pubspec.yaml
       - name: Generate Android project
-        run: flutter create --platforms=android --org com.eqsvsall --project-name tiktok_download .
+        run: flutter create --platforms=android --org com.tiktokdl --project-name tiktok_dl .
 
       - name: Izin + nama aplikasi
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>\n    <application#' $M
-          sed -i 's#android:label="[^"]*"#android:label="TikTok Download"#' $M
+          sed -i 's#android:label="[^"]*"#android:label="TiktokDL"#' $M
           grep -n "uses-permission\|android:label" $M
 
       - run: flutter pub get
@@ -41,5 +40,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tiktok-download-apk
+          name: tiktokdl-apk
           path: build/app/outputs/flutter-apk/*-release.apk

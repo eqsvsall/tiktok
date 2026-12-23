@@ -1,23 +1,24 @@
-TIKTOK DOWNLOAD (Flutter) - neo brutalism
-==========================================
-Aplikasi Android native yang memakai backend Vercel kamu (/api/tiktok dan /api/dl).
-Domain backend ada di lib/api.dart  ->  const kBase = 'https://tiktokdown.vercel.app';
+TiktokDL (Flutter) — modern light/dark
+======================================
+Aplikasi unduh TikTok (tanpa watermark, MP3, foto slideshow).
 
-CARA BUAT APK RELEASE (tanpa PC, cukup GitHub)
-1. Buat repo baru di GitHub, upload semua isi folder ini (termasuk folder .github).
-2. Tab Actions -> "Build APK (release)" -> Run workflow (atau otomatis tiap push).
-3. Selesai ~5-8 menit: buka run-nya -> Artifacts -> tiktok-download-apk -> download zip.
-4. Pasang app-arm64-v8a-release.apk (untuk hampir semua HP modern).
+API: https://www.tikwm.com/api/  (POST url + hd=1)
 
-CARA BUAT DI PC (kalau ada Flutter)
-  flutter create --platforms=android --org com.eqsvsall --project-name tiktok_download .
-  (tambahkan izin INTERNET di android/app/src/main/AndroidManifest.xml)
+Tema:
+- Default light
+- Mode gelap lewat Setelan (toggle glass)
+- Bottom navbar glass (blur)
+- Toggle & slider bergaya glass
+
+CARA BUAT APK (GitHub Actions)
+1. Upload isi folder ini ke repo GitHub.
+2. Actions -> Build APK (release) -> Run workflow.
+3. Download artifact tiktokdl-apk.
+
+CARA BUAT DI PC
+  flutter create --platforms=android --org com.tiktokdl --project-name tiktok_dl .
+  # tambah INTERNET di AndroidManifest
   flutter pub get
   dart run flutter_launcher_icons
   dart run flutter_native_splash:create
   flutter build apk --release --split-per-abi
-
-CATATAN
-- APK release otomatis ditandatangani debug key bawaan Flutter. Bisa dipasang, tapi untuk Play Store
-  perlu keystore sendiri.
-- Video/foto disimpan ke galeri. mp3 lewat dialog "simpan sebagai".

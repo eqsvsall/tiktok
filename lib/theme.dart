@@ -1,100 +1,124 @@
 import 'package:flutter/material.dart';
 
-/// A full colour set for one mode (light or dark). Plain data -- no widget logic here.
-class AppPalette {
-  final Color bg, glass, paper, ink, dim, lilac, mint, peach, yellow, pink, danger, track, blue;
-  const AppPalette({
-    required this.bg, required this.glass, required this.paper, required this.ink, required this.dim,
-    required this.lilac, required this.mint, required this.peach, required this.yellow, required this.pink,
-    required this.danger, required this.track, required this.blue,
+/// Modern soft glass palette — light & dark (bukan neo-brutalism)
+class AppColors {
+  final Color bg;
+  final Color surface;
+  final Color surface2;
+  final Color ink;
+  final Color muted;
+  final Color border;
+  final Color primary;
+  final Color primarySoft;
+  final Color success;
+  final Color warning;
+  final Color danger;
+  final Color glass;
+  final Color glassBorder;
+  final Color shadow;
+  final Brightness brightness;
+
+  const AppColors({
+    required this.bg,
+    required this.surface,
+    required this.surface2,
+    required this.ink,
+    required this.muted,
+    required this.border,
+    required this.primary,
+    required this.primarySoft,
+    required this.success,
+    required this.warning,
+    required this.danger,
+    required this.glass,
+    required this.glassBorder,
+    required this.shadow,
+    required this.brightness,
   });
-}
 
-const _light = AppPalette(
-  bg: Color(0xFFF4F2EC),
-  glass: Color(0x8CFFFFFF), // frosted white glass over the light bg
-  paper: Color(0xFFFFFFFF),
-  ink: Color(0xFF1A1A1E),
-  dim: Color(0xFF6B6B73),
-  lilac: Color(0xFFB9AEFF),
-  mint: Color(0xFF8FE3C2),
-  peach: Color(0xFFFFC9A6),
-  yellow: Color(0xFFFFD866),
-  pink: Color(0xFFFF8FB8),
-  danger: Color(0xFFE5484D),
-  track: Color(0x14000000),
-  blue: Color(0xFF0A84FF),
-);
-
-const _dark = AppPalette(
-  bg: Color(0xFF0A0A0F),
-  glass: Color(0x1AFFFFFF), // frosted white glass over the dark bg
-  paper: Color(0xFFEDEDF2),
-  ink: Color(0xFFF4F5F9),
-  dim: Color(0xFFA2A2B3),
-  lilac: Color(0xFF9B8CFF),
-  mint: Color(0xFF32E0A6),
-  peach: Color(0xFFFF9B6B),
-  yellow: Color(0xFFFFCC4D),
-  pink: Color(0xFFFF5FA0),
-  danger: Color(0xFFFF5C5C),
-  track: Color(0x1EFFFFFF),
-  blue: Color(0xFF0A84FF),
-);
-
-/// Context-free theme flag -- read directly by things that have no `BuildContext`
-/// (e.g. `CustomPainter`s). [AppStore] keeps this in sync with the persisted setting
-/// and calls `notifyListeners()` so the widget tree rebuilds when it flips.
-final ValueNotifier<bool> gIsDark = ValueNotifier(false);
-
-AppPalette get _p => gIsDark.value ? _dark : _light;
-
-/// Same surface the app always used (`C.bg`, `C.ink`, ...), now resolved live against
-/// whichever palette is active -- every existing `C.xxx` call site keeps working
-/// unchanged and simply repaints in the right colours when the mode flips.
-class C {
-  static Color get bg => _p.bg;
-  static Color get glass => _p.glass;
-  static Color get paper => _p.paper;
-  static Color get ink => _p.ink;
-  static Color get dim => _p.dim;
-  static Color get lilac => _p.lilac;
-  static Color get mint => _p.mint;
-  static Color get peach => _p.peach;
-  static Color get yellow => _p.yellow;
-  static Color get pink => _p.pink;
-  static Color get danger => _p.danger;
-  static Color get track => _p.track;
-  static Color get blue => _p.blue;
-}
-
-const kFont = 'MetalMania';
-
-TextStyle ts(double size, {Color? c, double h = 1.15, double ls = 0}) => TextStyle(
-      fontFamily: kFont,
-      fontSize: size,
-      color: c ?? C.ink,
-      height: h,
-      letterSpacing: ls,
-      decoration: TextDecoration.none,
-      fontWeight: FontWeight.w400,
-    );
-
-/// A frosted glass card: tinted fill with a faint top-light sheen, a thin pale border
-/// and a soft blurred shadow. Every call site that doesn't pass [c] gets the plain
-/// glass surface; pass an accent colour (`C.mint`, `C.pink`, ...) for a tinted card.
-BoxDecoration neo({Color? c, double r = 14, double sh = 5, double bw = 3}) {
-  final fill = c ?? C.glass;
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [Color.lerp(fill, Colors.white, .10)!, fill],
-    ),
-    border: Border.all(color: C.ink.withOpacity(.14), width: (bw * 0.4).clamp(1.0, 2.2)),
-    borderRadius: BorderRadius.circular(r),
-    boxShadow: sh <= 0
-        ? null
-        : [BoxShadow(color: Colors.black.withOpacity(gIsDark.value ? .38 : .14), blurRadius: sh * 2.4, offset: Offset(0, sh * 0.55))],
+  static const light = AppColors(
+    bg: Color(0xFFF5F7FB),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFEEF2F8),
+    ink: Color(0xFF0F172A),
+    muted: Color(0xFF64748B),
+    border: Color(0xFFE2E8F0),
+    primary: Color(0xFF0EA5E9),
+    primarySoft: Color(0xFFE0F2FE),
+    success: Color(0xFF10B981),
+    warning: Color(0xFFF59E0B),
+    danger: Color(0xFFEF4444),
+    glass: Color(0xCCFFFFFF),
+    glassBorder: Color(0x66FFFFFF),
+    shadow: Color(0x140F172A),
+    brightness: Brightness.light,
   );
+
+  static const dark = AppColors(
+    bg: Color(0xFF0B1220),
+    surface: Color(0xFF151C2C),
+    surface2: Color(0xFF1C2538),
+    ink: Color(0xFFF1F5F9),
+    muted: Color(0xFF94A3B8),
+    border: Color(0xFF2A3548),
+    primary: Color(0xFF38BDF8),
+    primarySoft: Color(0xFF0C4A6E),
+    success: Color(0xFF34D399),
+    warning: Color(0xFFFBBF24),
+    danger: Color(0xFFF87171),
+    glass: Color(0xCC151C2C),
+    glassBorder: Color(0x33FFFFFF),
+    shadow: Color(0x66000000),
+    brightness: Brightness.dark,
+  );
+}
+
+class AppTheme {
+  static ThemeData of(AppColors c) {
+    final scheme = ColorScheme(
+      brightness: c.brightness,
+      primary: c.primary,
+      onPrimary: Colors.white,
+      secondary: c.primarySoft,
+      onSecondary: c.ink,
+      error: c.danger,
+      onError: Colors.white,
+      surface: c.surface,
+      onSurface: c.ink,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      brightness: c.brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: c.bg,
+      textTheme: TextTheme(
+        displayLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: c.ink, height: 1.15),
+        titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: c.ink, height: 1.2),
+        titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: c.ink, height: 1.25),
+        bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: c.ink, height: 1.4),
+        bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: c.muted, height: 1.4),
+        labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: c.ink,
+        centerTitle: false,
+      ),
+      dividerColor: c.border,
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: c.ink,
+        contentTextStyle: TextStyle(color: c.bg),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
+  }
+}
+
+extension ThemeX on BuildContext {
+  AppColors get c {
+    final dark = Theme.of(this).brightness == Brightness.dark;
+    return dark ? AppColors.dark : AppColors.light;
+  }
 }
